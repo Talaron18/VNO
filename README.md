@@ -1,0 +1,55 @@
+# UNO Online
+
+Real-time multiplayer UNO in the browser. Players create a room, share the 4-letter code (or invite link), and play from any device — phone, tablet or desktop.
+
+## Run it
+
+```bash
+npm install
+npm start          # http://localhost:3000  (set PORT to change)
+npm test           # rules-engine unit tests + socket integration tests
+```
+
+To play across devices on the same Wi-Fi, open `http://<your-computer's-LAN-IP>:3000` on each device. To play over the internet, deploy it to any Node host that supports WebSockets (Render, Railway, Fly.io, a VPS, …) — it's a single process with no database.
+
+## How it works
+
+```
+server/
+  game.js    Pure UNO rules engine (deck, turns, actions, UNO calls, scoring). No I/O.
+  index.js   Express (serves public/) + Socket.IO: rooms, sessions, reconnects.
+public/
+  index.html, style.css, client.js   Frontend (vanilla JS, no build step).
+test/        node:test suites.
+```
+
+- **The server is authoritative.** Clients send intents (`play`, `draw`, `pass`, `uno`, `catch`); the server validates them against the rules and sends each player a personalised state. You only ever receive your own hand, so nobody can peek at other cards from dev tools.
+- **Reconnects:** each player gets a secret session token (kept in `sessionStorage`). Refresh the page or drop off Wi-Fi and you rejoin with the same hand. If a disconnected player's turn comes up, the server auto-draws/passes for them after 15s; players offline for 3 minutes are removed.
+- **Rooms** hold 2–10 players. People who join mid-round spectate and are dealt in next round. If the host leaves, host passes to someone else.
+
+### Socket API
+
+| Client → server | Payload |
+| --- | --- |
+| `create` | `{ name }` → ack `{ ok, code, token }` |
+| `join` | `{ code, name }` → ack `{ ok, code, token }` |
+| `resume` | `{ code, token }` |
+| `start` | – (host; starts a new round) |
+| `play` | `{ cardId, color? }` (`color` required for wilds) |
+| `draw`, `pass`, `uno`, `catch`, `leave` | – |
+| `chat` | `{ text }` |
+
+The server pushes `state` (full per-player view) after every change. Every request is acknowledged with `{ ok: true }` or `{ ok: false, error }`.
+
+## Rules implemented
+
+Standard 108-card deck, 7 cards each, first discard is always a number card.
+
+- Match the top card by color or symbol; Wild / Wild Draw Four can always be played.
+- **Skip**, **Reverse** (acts as Skip with 2 players), **Draw Two**, **Wild Draw Four** — the victim draws and loses their turn.
+- If you draw a playable card you may play *that* card or pass; otherwise your turn ends.
+- **UNO:** press UNO when you're about to play your second-to-last card. If you forget, anyone can hit **Catch!** before the next player moves, and you draw 2.
+- When the draw pile runs out, the discard pile is reshuffled.
+- Round winner scores the cards left in everyone else's hands (numbers = face value, action cards = 20, wilds = 50). Scores carry across rounds.
+
+Simplifications: no stacking of +2/+4, and no Wild Draw Four challenge.
