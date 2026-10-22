@@ -281,8 +281,9 @@ function createUnoServer() {
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
+  const host = process.env.HOST; // e.g. 127.0.0.1 when running behind nginx; all interfaces by default
   const { server } = createUnoServer();
-  server.listen(port, () => console.log(`UNO server running at http://localhost:${port}`));
+  server.listen(port, host, () => console.log(`UNO server running at http://${host || 'localhost'}:${port}`));
 }
 
 module.exports = { createUnoServer };

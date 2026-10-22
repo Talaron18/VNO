@@ -1,0 +1,20 @@
+# systemd unit that keeps the UNO server running and restarts it on crash/reboot.
+# Edit User and WorkingDirectory to match your machine, then:
+#   sudo cp deploy/uno.service /etc/systemd/system/uno.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now uno
+#   journalctl -u uno -f      # view logs
+
+[Unit]
+Description=UNO Online game server
+After=network.target
+
+[Service]
+User=main
+WorkingDirectory=/home/main/VNO
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+ExecStart=/usr/bin/env node server/index.js
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

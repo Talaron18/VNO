@@ -12,6 +12,28 @@ npm test           # rules-engine unit tests + socket integration tests
 
 To play across devices on the same Wi-Fi, open `http://<your-computer's-LAN-IP>:3000` on each device. To play over the internet, deploy it to any Node host that supports WebSockets (Render, Railway, Fly.io, a VPS, …) — it's a single process with no database.
 
+## Deploy behind nginx
+
+`deploy/` has a ready-made setup: Node listens privately on `127.0.0.1:3000`, and nginx exposes it publicly on port 36354 (change the `listen` lines to use another port). nginx has to *proxy* to Node rather than serve files from a folder, because the game needs the live backend and WebSocket connections.
+
+```bash
+git clone https://github.com/Talaron18/VNO.git ~/VNO && cd ~/VNO && npm install --omit=dev
+
+# 1. Keep the Node server running (edit User/WorkingDirectory in the file first)
+sudo cp deploy/uno.service /etc/systemd/system/uno.service
+sudo systemctl daemon-reload && sudo systemctl enable --now uno
+
+# 2. Put nginx in front of it
+sudo cp deploy/nginx-uno.conf /etc/nginx/sites-available/uno
+sudo ln -s /etc/nginx/sites-available/uno /etc/nginx/sites-enabled/uno
+sudo nginx -t && sudo systemctl reload nginx
+
+# 3. Open the port (plus router port-forwarding / cloud security group if applicable)
+sudo ufw allow 36354/tcp
+```
+
+Players then open `http://<server-ip>:36354`. Without systemd, `HOST=127.0.0.1 PORT=3000 npm start` works too.
+
 ## How it works
 
 ```
