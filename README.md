@@ -34,6 +34,10 @@ sudo ufw allow 36354/tcp
 
 Players then open `http://<server-ip>:36354`. Without systemd, `HOST=127.0.0.1 PORT=3000 npm start` works too.
 
+### HTTPS
+
+Use `deploy/nginx-uno-https.conf` instead of `nginx-uno.conf`: point `ssl_certificate` / `ssl_certificate_key` at your certificate and copy it over `/etc/nginx/sites-available/uno`. Plain `http://` requests on the same port are redirected to `https://`. The app needs no changes — the browser automatically switches to secure WebSockets (`wss://`).
+
 ## How it works
 
 ```
