@@ -38,6 +38,34 @@ Players then open `http://<server-ip>:36354`. Without systemd, `HOST=127.0.0.1 P
 
 Use `deploy/nginx-uno-https.conf` instead of `nginx-uno.conf`: point `ssl_certificate` / `ssl_certificate_key` at your certificate and copy it over `/etc/nginx/sites-available/uno`. Plain `http://` requests on the same port are redirected to `https://`. The app needs no changes — the browser automatically switches to secure WebSockets (`wss://`).
 
+## Home page for the whole site
+
+`home/` holds a painted trail home page that links each tool on this domain: Uno, the song landscape and more.
+`deploy/nginx-trail.conf` serves it at `/`, moves the game to `/uno/` (no code change; old `/?room=` links still work)
+and sends `/song/` to the song landscape on `127.0.0.1:8000`.
+
+```bash
+cd ~/VNO && git pull
+sudo openssl x509 -in /etc/nginx/ssl/shell.kenxu.top/cert.pem -noout -enddate   # must be in the future
+sudo mkdir -p /var/www/trail && sudo cp -r home/. /var/www/trail/
+sudo cp /etc/nginx/sites-available/uno ~/uno.nginx.bak                          # for a rollback
+sudo cp deploy/nginx-trail.conf /etc/nginx/sites-available/uno
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Rollback: `sudo cp ~/uno.nginx.bak /etc/nginx/sites-available/uno && sudo nginx -t && sudo systemctl reload nginx`
+
+The links live in the `STOPS` list near the end of `home/index.html`.
+While nothing answers on port 8000, `/song/` shows `home/trail/offline.html`.
+
+To serve the song landscape from your own computer instead of the server, keep `python server.py` running there and open a tunnel:
+
+```bash
+ssh -N -o ServerAliveInterval=30 -R 127.0.0.1:8000:127.0.0.1:8000 main@<server>
+```
+
+Set `ACCESS_CODE` before sharing the link, because every story costs money on the language model key.
+
 ## How it works
 
 ```
